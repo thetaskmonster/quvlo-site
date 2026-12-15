@@ -240,6 +240,10 @@ html:not(.door) .act #model,html:not(.door) .act #rain{display:none}
 .reach input::placeholder{color:#8a909b}
 .reach input[aria-invalid="true"]{border-color:var(--signal)}
 .reach .btn{width:100%;margin-top:6px}
+.book-now{width:100%}
+.or{margin:22px 0 18px;text-align:center;color:var(--soft);font-size:15px}
+.btn.ghost{background:transparent;color:var(--bone);border:1px solid #6b717c}
+.btn.ghost:hover{background:transparent;border-color:var(--tungsten)}
 .form-msg{min-height:1.4em;font-size:15px;color:var(--soft)}
 .form-msg.err{color:var(--signal)}
 .price{margin-top:18px;text-align:center;color:var(--soft);font-size:15px}

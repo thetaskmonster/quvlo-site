@@ -22,7 +22,7 @@
 <link rel="preload" href="/fonts/zodiak-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/author-500.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/boot.js?v=20261101b5"></script>
-<link rel="stylesheet" href="/assets/site.css?v=20261102p1">
+<link rel="stylesheet" href="/assets/site.css?v=20261215b1">
 <!-- Cloudflare Turnstile site key (public). Empty = no bot check on the page. Set together with TURNSTILE_SECRET in Cloudflare. -->
 <meta name="quvlo-turnstile" content="0x4AAAAAAFwRvBNvtQDGCSvh">
 <!--
@@ -287,6 +287,10 @@
         <p class="who">You&rsquo;ll talk to Kyle, in Dallas Fort&nbsp;Worth.</p>
       </div>
       <div class="book-col">
+        <!-- Booking is a plain link to Quvlo's Calendly page: no embed, so no third-party script and no CSP change.
+             The utm_ values travel into the Calendly booking, so the CRM can tell a booking came from this button. -->
+        <a class="btn book-now" href="https://calendly.com/kyle-quvlo/free-time-audit-call?utm_source=quvlo-site">Pick a time for the call</a>
+        <p class="or">Or leave your email and Kyle will set a time with you.</p>
         <form class="reach" id="reach" action="https://formspree.io/f/mzdlnbkj" method="POST">
           <input type="hidden" name="_subject" value="Quvlo: call request">
           <input type="hidden" name="brief" id="reach-brief" value="">
@@ -295,10 +299,10 @@
           <div class="row"><label for="r-name">Name</label><input id="r-name" name="name" type="text" autocomplete="name" maxlength="80" required></div>
           <div class="row"><label for="r-email">Email</label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="120" required pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}" title="An email like name@business.com"></div>
           <div class="row"><label for="r-when">What time works for a 15-minute call?</label><input id="r-when" name="when" type="text" maxlength="120" placeholder="For example, weekday mornings"></div>
-          <button class="btn" type="submit">Request a call</button>
+          <button class="btn ghost" type="submit">Request a call</button>
           <p class="form-msg" id="reach-msg" role="status"></p>
         </form>
-        <p class="price">Kyle emails you to set the time. Most projects start with that 15-minute call and a fixed quote. <a href="/privacy">Privacy</a></p>
+        <p class="price">Most projects start with that 15-minute call and a fixed quote. <a href="/privacy">Privacy</a></p>
       </div>
     </div>
   </section>
