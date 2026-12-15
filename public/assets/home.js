@@ -4,7 +4,7 @@
       rest once the visitor starts into the story, nearest the scroll position first. Nothing redraws unless it changed.
    2. Studio Work: the photo behind the list follows the name you point at (or the one in the middle of a phone screen).
    3. The question and the AI concierge (server side: /api/concierge, see docs/CONCIERGE.md).
-   4. The close: the brief card, and the call request form (Formspree) until a booking calendar is set up.
+   4. The close: the brief card, and the call request form (to the CRM or Formspree, by a switch) until a booking calendar is set up.
    Reduced motion or no canvas: the page stays a still picture followed by the same story as plain text.
    The pages load boot.js, site.css and this file with ?v=<date+letter>; bump all three together whenever any of them
    changes, so the one-hour cache on /assets/* can never mix an old file with a new one.
@@ -564,8 +564,36 @@
   /* ========================= 4. the call request form ========================= */
   // With JavaScript the form checks itself and says what's wrong next to the button (and on the field, for screen
   // readers) instead of the browser's bubble. Without JavaScript the same rules run as plain HTML validation.
+  // Where a request goes is decided at submit by a switch on the CRM side, which answers {"mode":"crm"} or
+  // {"mode":"formspree"}. crm: the request goes to the CRM intake, and if that does not answer recorded or duplicate in
+  // time it goes to the form's own action (Formspree) instead, so no request is lost. Any other answer, or no answer in
+  // time, counts as formspree. Only the form's own fields are sent; the business key rides in the query string.
+  // Without JavaScript the form posts to its action as before.
   const reach = $('#reach'), reachMsg = $('#reach-msg');
   if (reach && reachMsg) {
+    const CRM_MODE_URL = 'https://capturethisvibe.app.n8n.cloud/webhook/crm-form-mode?business=quvlo';
+    const CRM_INTAKE_URL = 'https://capturethisvibe.app.n8n.cloud/webhook/crm-form-intake?business=quvlo';
+    const MODE_WAIT_MS = 2500;    // the switch lookup: short, since a slow answer only means the backup is used
+    const INTAKE_WAIT_MS = 10000; // the intake does several CRM writes in a row before it answers; not yet measured
+    // GET or POST with a deadline that covers the body as well as the headers. Any failure, a non-2xx answer, a body
+    // that isn't JSON, or the deadline passing gives null.
+    const askJSON = async (url, opts, ms) => {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+      try { const r = await fetch(url, { ...opts, signal: ctl.signal }); return r.ok ? await r.json() : null; }
+      catch { return null; } finally { clearTimeout(timer); }
+    };
+    const crmMode = async () => {
+      const a = await askJSON(CRM_MODE_URL, { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' }, MODE_WAIT_MS);
+      return a && a.mode === 'crm' ? 'crm' : 'formspree';
+    };
+    const toCrm = async data => {
+      const a = await askJSON(CRM_INTAKE_URL, { method: 'POST', body: data, headers: { Accept: 'application/json' } }, INTAKE_WAIT_MS);
+      return !!a && (a.result === 'recorded' || a.result === 'duplicate');
+    };
+    const toFormspree = async data => {
+      const res = await fetch(reach.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+    };
     reach.noValidate = true; reachMsg.tabIndex = -1;
     const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
     const fields = $$('input:not([type="hidden"]):not([name="_gotcha"])', reach);
@@ -586,8 +614,10 @@
       const btn = $('button', reach); if (btn.getAttribute('aria-disabled') === 'true') return;
       btn.setAttribute('aria-disabled', 'true'); tell('Sending...', false);
       try {
-        const res = await fetch(reach.action, { method: 'POST', body: new FormData(reach), headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
+        // Read the fields once, so both posts carry the same request even if the person types while it waits.
+        const data = new FormData(reach);
+        const sentToCrm = (await crmMode()) === 'crm' && (await toCrm(data));
+        if (!sentToCrm) await toFormspree(data);
         reach.reset(); tell('Got it. We will email you to set a time.', false);
       } catch { tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true); }
       btn.removeAttribute('aria-disabled'); reachMsg.focus();
