@@ -48,7 +48,8 @@ cmd-exit | 0 | git diff --quiet origin/main...HEAD -- public/apple-touch-icon.pn
 cmd-stdout-contains | 11 files changed | git diff --shortstat origin/main...HEAD
 
 # C6: no em or en dash added
-cmd-exit | 1 | grep -qE '^\+.*(—|–|&mdash;|&ndash;)' <<< "$(git diff origin/main...HEAD -- . ':(exclude)public/og-image.jpg' ':(exclude)tools/claims')"
+# (reject case: the same grep -qF on a line '+a — b' exits 0)
+cmd-exit | 1 | grep -qF -e '—' -e '–' -e '&mdash;' -e '&ndash;' <<< "$(git diff origin/main...HEAD -- . ':(exclude)public/og-image.jpg' ':(exclude)tools/claims'|grep '^+')"
 
 # JUDGMENT, stays with the gate:
 # J1 public/og-image.jpg shows the card.html text (view the image), and the alt text matches it.
