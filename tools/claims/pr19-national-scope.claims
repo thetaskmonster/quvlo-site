@@ -3,7 +3,7 @@
 # Run from the repository root:  bash <vault>/.claude/tools/gate-facts.sh <this file> --allow-exec
 # Base is the merge base with origin/main, so the claims hold after main moves.
 
-# C1: no self-describing file still places Quvlo in Dallas Fort Worth (concept client sites under public/work/<name>/ are fictional clients)
+# G1: no self-describing file still places Quvlo in Dallas Fort Worth (concept client sites under public/work/<name>/ are fictional clients)
 grep-count | index.html | Dallas Fort|DFW|Dallas-Fort|Dallas&ndash;Fort | 0
 grep-count | public/work/index.html | Dallas Fort|DFW | 0
 grep-count | public/llms.txt | Dallas Fort|DFW | 0
@@ -12,7 +12,7 @@ grep-count | tools/og-image/card.html | Dallas Fort|DFW | 0
 grep-count | privacy.html | Dallas Fort Worth | 0
 grep-count | terms.html | Dallas Fort Worth | 0
 
-# C2: the four service areas and the location line
+# G2: the four service areas and the location line
 file-contains | index.html | web design and development, accessibility compliance, AI solutions and automation, and consulting.">
 file-contains | index.html | <span>Web design and development, accessibility compliance, AI solutions and automation, and consulting. Based in Texas, working with businesses across the United States.</span>
 file-contains | public/work/index.html | <span>Web design and development, accessibility compliance, AI solutions and automation, and consulting. Based in Texas, working with businesses across the United States.</span>
@@ -23,23 +23,26 @@ grep-count | privacy.html | Websites, accessibility, AI automation and consultin
 grep-count | terms.html | Websites, accessibility, AI automation and consulting, from one studio based in Texas\." | 1
 grep-count | public/work/index.html | Websites, accessibility, AI automation and consulting, from one studio based in Texas\." | 1
 
-# C3: no visitor-facing promise of Kyle personally; the team voice
+# G3: no visitor-facing promise of Kyle personally; the team voice
 grep-count | index.html | Quvlo is&nbsp;me|You&rsquo;ll talk to Kyle|Kyle emails you|so Kyle has it|Call with Kyle|hire&nbsp;me | 0
 grep-count | public/assets/home.js | so Kyle can reply|Kyle will email|Kyle will get back | 0
 grep-count | functions/_lib/concierge-playbook.js | Kyle can|have Kyle|to Kyle so|reach out to you himself|one-person | 0
 grep-count | public/llms.txt | one-person|takes every first call | 0
 grep-count | index.html | takes every first call|on your first call | 0
 file-contains | index.html | <p class="who">You&rsquo;ll talk to our team, based in&nbsp;Texas.</p>
+grep-count | functions/api/concierge.js | Kyle picks it up|Kyle emails|sent to Kyle | 0
+grep-count | functions/_lib/concierge-playbook.js | talk to Kyle|Handoffs go to Kyle by name, because | 0
+file-contains | functions/_lib/concierge-playbook.js | The visitor can ask for a person at any time
 file-contains | functions/_lib/concierge-playbook.js | never promise that the visitor will speak with Kyle personally. Never name, count or describe other team members
 
-# C4: scripts parse, and the home.js cache key changed so browsers load the new messages
+# G4: scripts parse, and the home.js cache key changed so browsers load the new messages
 cmd-exit | 0 | node --check functions/_lib/concierge-playbook.js
 cmd-exit | 0 | node --check functions/api/concierge.js
 cmd-exit | 0 | node --check public/assets/home.js
 file-contains | index.html | /assets/home.js?v=20261217t1
 grep-count | index.html | home.js\?v=20261104c1 | 0
 
-# C5: left alone on purpose: privacy and terms change only their og:image:alt line; copyright and addressLocality unchanged
+# G5: left alone on purpose: privacy and terms change only their og:image:alt line; copyright and addressLocality unchanged
 cmd-stdout-contains | 1 insertion(+), 1 deletion(-) | git diff --shortstat origin/main...HEAD -- privacy.html
 cmd-stdout-contains | 1 insertion(+), 1 deletion(-) | git diff --shortstat origin/main...HEAD -- terms.html
 file-contains | index.html | "addressLocality": "Dallas"
@@ -47,8 +50,8 @@ file-contains | privacy.html | Kyle is the only person who reads what you send.
 cmd-exit | 0 | git diff --quiet origin/main...HEAD -- public/apple-touch-icon.png
 cmd-stdout-contains | 11 files changed | git diff --shortstat origin/main...HEAD
 
-# C6: no em or en dash added
-# (reject case: the same grep -qF on a line '+a — b' exits 0)
+# G6: no em or en dash added
+# (G6 reject case: the same grep -qF on a line '+a — b' exits 0)
 cmd-exit | 1 | grep -qF -e '—' -e '–' -e '&mdash;' -e '&ndash;' <<< "$(git diff origin/main...HEAD -- . ':(exclude)public/og-image.jpg' ':(exclude)tools/claims'|grep '^+')"
 
 # JUDGMENT, stays with the gate:
