@@ -1,0 +1,35 @@
+# quvlo-site: privacy, terms and 404 drop "one-person" and "Kyle is the only person who reads what you send",
+# speak as a team led by Kyle, say Texas not Dallas, and the terms name all four service areas.
+# Kyle's rulings 2026-12-15 (scope), 2026-12-17 (team, salesperson); wording approved by Kyle 2026-12-17.
+# Run from the repository root:  bash <vault>/.claude/tools/gate-facts.sh <this file> --allow-exec
+# Every G1-G3 claim is false on origin/main (the merge base): that is the reject case.
+
+# G1: the one-person and Kyle-only lines are gone from every served page that carried them
+grep-count | privacy.html | one-person|only person who reads|ask Kyle to contact|Kyle will reply | 0
+grep-count | terms.html | one-person | 0
+grep-count | 404.html | operated by Kyle Chalk, Dallas | 0
+grep-count | privacy.html | Dallas | 0
+grep-count | terms.html | Dallas | 0
+
+# G2: the new privacy wording, word for word as Kyle approved it
+file-contains | privacy.html | Quvlo is a web studio based in Texas, led by Kyle Chalk, working with businesses across the United States. What you send is read by Kyle and the people who work on Quvlo projects with him, including any specialist brought in for a project, who sees only what that project needs. You can reach the team at
+file-contains | privacy.html | If you ask for someone to contact you, the name, email or phone number you give.
+file-contains | privacy.html | We will reply within a few business days.
+file-contains | privacy.html | Last updated December 17, 2026
+file-contains | privacy.html | &copy; 2026 Quvlo. A web studio led by Kyle Chalk, based in Texas.
+
+# G3: the terms wording and the four areas
+file-contains | terms.html | These terms cover your use of quvlo.co. Quvlo is a web studio based in Texas, led by Kyle Chalk. By using the site
+file-contains | terms.html | Quvlo designs and builds websites, booking, CRMs and the automations behind them, and offers accessibility compliance work, AI solutions and consulting.
+file-contains | terms.html | Last updated December 17, 2026
+file-contains | terms.html | &copy; 2026 Quvlo. A web studio led by Kyle Chalk, based in Texas.
+file-contains | 404.html | &copy; 2026 Quvlo. A web studio led by Kyle Chalk, based in Texas.
+
+# G4: scope: only these three pages and this claims file change; the open Dallas vs Lewisville question is left alone
+cmd-stdout-contains | 4 files changed | git diff --shortstat origin/main...HEAD
+file-contains | index.html | "addressLocality": "Dallas"
+cmd-exit | 0 | git diff --quiet origin/main...HEAD -- index.html functions public
+
+# G5: no em or en dash added
+# (G5 reject case: the same grep -qF on a line '+a — b' exits 0)
+cmd-exit | 1 | grep -qF -e '—' -e '–' -e '&mdash;' -e '&ndash;' <<< "$(git diff origin/main...HEAD -- . ':(exclude)tools/claims'|grep '^+')"
