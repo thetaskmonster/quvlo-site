@@ -69,7 +69,7 @@ export const WRAP_UP_NOTE =
 export const SAVE_BRIEF_TOOL = Object.freeze({
   name: 'save_brief',
   description:
-    "Save the visitor's project brief for Kyle, who runs Quvlo, and show the visitor a summary card titled \"Here's what I heard\" with three lines: You're making / Because / It works when. " +
+    "Save the visitor's project brief for the Quvlo team, led by Kyle, and show the visitor a summary card titled \"Here's what I heard\" with three lines: You're making / Because / It works when. " +
     'Call it when you have made your recommendation and can fill making, because and works_when from what the visitor actually said, usually somewhere between the eighth and twelfth exchange. ' +
     'Also call it straight away when the visitor accepts a handoff to the team, filling the fields as well as you can from the conversation so far. ' +
     'If the visitor corrects anything after the card appears, call it again with the corrected fields; it updates the same brief rather than creating a new one. ' +
