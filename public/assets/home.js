@@ -571,7 +571,7 @@
     const fields = $$('input:not([type="hidden"]):not([name="_gotcha"])', reach);
     const problem = el => {
       const v = el.value.trim();
-      if (el.required && !v) return el.name === 'email' ? 'Please add your email so Kyle can reply.' : 'Please add your name.';
+      if (el.required && !v) return el.name === 'email' ? 'Please add your email so we can reply.' : 'Please add your name.';
       if (el.type === 'email' && v && !EMAIL.test(v)) return 'That email doesn’t look complete. Try one like name@business.com.';
       return '';
     };
@@ -588,7 +588,7 @@
       try {
         const res = await fetch(reach.action, { method: 'POST', body: new FormData(reach), headers: { Accept: 'application/json' } });
         if (!res.ok) throw new Error(String(res.status));
-        reach.reset(); tell('Got it. Kyle will email you to set a time.', false);
+        reach.reset(); tell('Got it. We will email you to set a time.', false);
       } catch { tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true); }
       btn.removeAttribute('aria-disabled'); reachMsg.focus();
     });
@@ -653,7 +653,7 @@
         ended = true; settle(); status('off', reason);
         // Once the chat has started, a dropped or refused model call is a lost connection, not "nothing was sent".
         const why = answered && ['', 'unavailable', 'busy', 'upstream_error'].includes(reason) ? WHY.upstream_error : WHY[reason] || WHY.unavailable;
-        const p = add('ai off', `${why} You can still request a call below and Kyle will get back to you, or email `);
+        const p = add('ai off', `${why} You can still request a call below and we will get back to you, or email `);
         const m = document.createElement('a'); m.href = 'mailto:hello@quvlo.co'; m.textContent = 'hello@quvlo.co'; p.append(m, '.');
         const a = document.createElement('a'); a.className = 'act-link'; a.href = '#close'; a.textContent = 'Request a call'; log.appendChild(a);
         // Pre-fill the call form with the latest pick, unless the concierge already wrote a brief there.

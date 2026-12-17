@@ -572,12 +572,12 @@ async function runModel(env, session, send, timing = { rounds: [] }) {
         tool_use_id: call.id,
         content: shown.trim() && delivered
           // The reply already had words and the save worked: if every save did, this rides in front of the next message.
-          ? 'Saved and sent to Kyle. The visitor can see the summary card.'
+          ? 'Saved and sent to the team. The visitor can see the summary card.'
           : delivered
             ? (shown.trim() ? '' : 'The visitor saw no words from you in this reply, so lead with your recommendation in a sentence. ')
-              + 'Saved and sent to Kyle. The visitor can now see the summary card. Reply in one or two sentences: if this is the first version, ask whether anything is wrong and say they can fix it and you will update the brief; if they have already confirmed it, point them to the Request a call form on the page, where Kyle picks it up and emails them to set a time.'
+              + 'Saved and sent to the team. The visitor can now see the summary card. Reply in one or two sentences: if this is the first version, ask whether anything is wrong and say they can fix it and you will update the brief; if they have already confirmed it, point them to the Request a call form on the page, where Kyle picks it up and emails them to set a time.'
             : (shown.trim() ? '' : 'The visitor saw no words from you in this reply, so lead with your recommendation in a sentence. ')
-              + 'The visitor can see the summary card, but it could not be sent to Kyle automatically. Ask whether anything is wrong with it, and ask them to send it with the Request a call form on the page so nothing gets lost.',
+              + 'The visitor can see the summary card, but it could not be sent to the team automatically. Ask whether anything is wrong with it, and ask them to send it with the Request a call form on the page so nothing gets lost.',
       });
     }
     // One call per reply: when the visitor already saw words in this reply and every save worked, end it here and
