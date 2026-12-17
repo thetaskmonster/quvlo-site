@@ -1,6 +1,6 @@
 # Quvlo
 
-> Quvlo is a one-person web studio based in Texas, run by Kyle Chalk, working with businesses across the United States. It covers four areas: web design and development, accessibility compliance, AI solutions and automation, and consulting. Its websites come with the systems behind them: online booking, a client list (CRM), and automations such as reminder texts and follow-ups. Contact: hello@quvlo.co.
+> Quvlo is a web studio based in Texas, led by Kyle Chalk, working with businesses across the United States. Kyle leads every project, and bigger projects bring in trusted specialists. It covers four areas: web design and development, accessibility compliance, AI solutions and automation, and consulting. Its websites come with the systems behind them: online booking, a client list (CRM), and automations such as reminder texts and follow-ups. Contact: hello@quvlo.co.
 
 How it works, in four steps: a 15-minute call; a written plan with one fixed price; the build, tested on real phones and an iPad with a private preview link; then launch on the client's own domain with booking and follow-ups switched on. The homepage tells this as a short scroll story about a storefront that keeps working through the night.
 
