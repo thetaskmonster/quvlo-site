@@ -21,7 +21,7 @@ case "$mode" in
     bin=$(grep -rlaiE 'facebook|fbevents' dist || true)
     if [ -n "$bin" ]; then echo "$bin"; fail=1; else echo "0 hits"; fi
     echo "== off build: no consent script, no consent button =="
-    if [ -e dist/assets/consent.js ] || grep -rIlE 'consent\.js|consent-reset|id="advertising"' dist >/dev/null; then
+    if [ -e dist/assets/consent.js ] || grep -rIlE 'consent\.js|consent-reset|consent-change|id="advertising"' dist >/dev/null; then
       echo "consent script or markup present"; fail=1; else echo "absent"; fi
     ;;
   on)
@@ -35,6 +35,7 @@ case "$mode" in
     need dist/terms.html '<script src="/assets/consent.js" defer></script>'
     need dist/privacy.html 'id="advertising"'
     need dist/privacy.html 'id="consent-reset"'
+    need dist/privacy.html 'Meta is not one of these providers'
     need dist/_headers "script-src 'self' https://connect.facebook.net"
     need dist/_headers "connect-src 'self' https://www.facebook.com https://connect.facebook.net"
     need dist/_headers "img-src 'self' data: https://www.facebook.com"

@@ -21,7 +21,7 @@ const SCRIPT_PATH = 'assets/consent.js'
 const PRIVACY_SWAPS: Array<[string, string]> = [
   [
     '<p>We do not use advertising or tracking cookies.</p>',
-    '<p>We use one advertising cookie, the Meta Pixel, and only if you allow it. See &ldquo;Advertising cookie (Meta Pixel)&rdquo; below.</p>',
+    '<p>If you allow it, our website loads the Meta Pixel, which sets advertising cookies. See &ldquo;Advertising cookies (Meta Pixel)&rdquo; below.</p>',
   ],
   [
     '<p>We do not sell or rent your information or share it for anyone else&rsquo;s marketing.</p>',
@@ -30,13 +30,18 @@ const PRIVACY_SWAPS: Array<[string, string]> = [
   [
     '      <section>\n        <h2>How we use your information</h2>',
     `      <section id="advertising">
-        <h2>Advertising cookie (Meta Pixel)</h2>
+        <h2>Advertising cookies (Meta Pixel)</h2>
         <p>The first time you visit, our website asks whether we may use the Meta Pixel, an advertising tool from Meta Platforms, Inc. It loads only if you choose Allow. If you choose No thanks, or your browser sends a Global Privacy Control signal, it does not load at all.</p>
-        <p>If you allow it, the pixel sets cookies and sends Meta the page you view, your browser and device type, your network address, and a signal when a call request is sent. It does not send your name, email or the answers you give in the form. We use this to see whether our ads on Facebook and Instagram bring people to our website. Meta may connect this information to a Meta account you have and uses it under its own <a href="https://www.facebook.com/privacy/policy/" rel="noopener">privacy policy</a>.</p>
-        <p>Your choice is kept in your browser. You can change it at any time: <button type="button" id="consent-reset" hidden>Change your cookie choice</button></p>
+        <p>If you allow it, the pixel sets cookies and sends Meta the page you view, your browser and device type, your network address, and a signal when a call request is sent. Our website does not pass your name, email or form answers to the pixel, and we keep Meta&rsquo;s setting that would read them from our forms switched off. We use this to see whether our ads on Facebook and Instagram bring people to our website. Meta may connect this information to a Meta account you have and uses it under its own <a href="https://www.facebook.com/privacy/policy/" rel="noopener">privacy policy</a>.</p>
+        <p>Your choice is kept in your browser.</p>
+        <p id="consent-change" hidden>You can change it at any time: <button type="button" id="consent-reset">Change your cookie choice</button></p>
       </section>
       <section>
         <h2>How we use your information</h2>`,
+  ],
+  [
+    'Call requests from our website are handled by n8n, our workflow automation provider, which adds them to our customer records, by Formspree, our form-processing provider, or by both.',
+    'Call requests from our website are handled by n8n, our workflow automation provider, which adds them to our customer records, by Formspree, our form-processing provider, or by both. Meta is not one of these providers: if you allow the Meta Pixel, Meta receives the browsing information described under &ldquo;Advertising cookies (Meta Pixel)&rdquo; and uses it under its own privacy policy.',
   ],
   [
     // Vite minifies the page's inline CSS before this runs, so the button's style is added at the tag's end.

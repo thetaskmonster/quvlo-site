@@ -49,7 +49,11 @@
   };
 
   let notice = null;
-  const close = () => { if (notice) { notice.remove(); notice = null; } };
+  const close = () => {
+    if (!notice) return;
+    notice.remove(); notice = null;
+    document.documentElement.style.scrollPaddingBottom = ''; document.body.style.paddingBottom = '';
+  };
   const choose = v => { save(v); close(); if (v === 'granted') load(); else revoke(); };
   const show = () => {
     if (notice) return;
@@ -61,33 +65,40 @@
       'color:#c3ccd9;font:500 15px/1.5 Author,system-ui,-apple-system,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5)';
     const p = document.createElement('p');
     p.style.margin = '0';
-    p.append('May we use an advertising cookie from Meta to see whether our ads bring people here? It only loads if you allow it. ');
+    p.append('May we use advertising cookies from Meta to see whether our ads bring people here? They only load if you allow them. ');
     const more = document.createElement('a');
     more.href = '/privacy#advertising'; more.textContent = 'Details';
     more.style.color = '#e6d2a8';
     p.append(more);
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-top:14px';
-    const btn = (label, primary, v) => {
+    const btn = (label, v) => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = label;
       b.style.cssText = 'min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;font:500 15px/1 Author,system-ui,sans-serif;' +
-        (primary ? 'background:#e6d2a8;color:#05070d;border:0' : 'background:transparent;color:#f2f5fa;border:1px solid rgba(184,200,224,.4)');
+        'background:transparent;color:#f2f5fa;border:1px solid #e6d2a8';
       b.addEventListener('click', () => choose(v));
       return b;
     };
-    // Equal weight: both are plain buttons of the same size, the refusal is not hidden.
-    row.append(btn('Allow', true, 'granted'), btn('No thanks', false, 'denied'));
+    // Equal weight: the two buttons are styled the same, so refusing is as easy to see as allowing.
+    row.append(btn('Allow', 'granted'), btn('No thanks', 'denied'));
     notice.append(p, row);
-    document.body.append(notice);
+    // Early in the tab order (right after the skip link), not after the whole page.
+    const skip = document.querySelector('body > .skip');
+    if (skip) skip.after(notice); else document.body.prepend(notice);
+    // While the notice is up, keep focused elements from scrolling in behind it (WCAG 2.4.11).
+    const h = notice.offsetHeight + 32;
+    document.documentElement.style.scrollPaddingBottom = h + 'px';
+    document.body.style.paddingBottom = h + 'px';
   };
 
   const start = () => {
     // A browser sending Global Privacy Control never sees the notice and never loads the pixel.
     if (gpc) return;
     watchLead();
-    const reset = document.getElementById('consent-reset');
-    if (reset) { reset.hidden = false; reset.addEventListener('click', () => { save(null); revoke(); show(); }); }
+    const reset = document.getElementById('consent-reset'), row = document.getElementById('consent-change');
+    if (row) row.hidden = false;
+    if (reset) { reset.addEventListener('click', () => { save(null); revoke(); show(); }); }
     const c = read();
     if (c === 'granted') load();
     else if (!c) show();

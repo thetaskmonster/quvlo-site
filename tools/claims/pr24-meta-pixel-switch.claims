@@ -34,6 +34,11 @@ cmd-exit | 0 | cp pixel/meta-pixel.js public/assets/consent.js && sed -i 's#<scr
 # C5b: the pixel loaded before any choice fails the browser smoke
 cmd-exit | 0 | sed -i 's#^    if (gpc) return;#    load();\n    if (gpc) return;#' pixel/meta-pixel.js && grep -q '^    load();' pixel/meta-pixel.js; bash tools/pixel-check.sh on >/dev/null 2>&1 && node tools/pixel-consent-smoke.mjs on >/dev/null 2>&1; r=$?; git checkout -q -- pixel/meta-pixel.js; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
 
+# C5c (round 2): the notice back at the end of the page with no scroll padding fails the 375px keyboard checks
+cmd-exit | 0 | sed -i -e 's#if (skip) skip.after(notice); else document.body.prepend(notice);#document.body.append(notice);#' -e '/scrollPaddingBottom = h/d' -e '/body.style.paddingBottom = h/d' pixel/meta-pixel.js && ! grep -qE 'skip.after|= h \+' pixel/meta-pixel.js || exit 9; bash tools/pixel-check.sh on >/dev/null 2>&1 && node tools/pixel-consent-smoke.mjs on >/dev/null 2>&1; r=$?; git checkout -q -- pixel/meta-pixel.js; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+# C5d (round 2): the on build served with main's CSP fails the smoke (fbevents.js blocked, nothing reaches Meta)
+cmd-exit | 0 | d=$(bash tools/pixel-vs-main.sh --print-main-dir) && bash tools/pixel-check.sh on >/dev/null 2>&1 && cp "$d/dist/_headers" dist/_headers && ! grep -q facebook dist/_headers && test -f dist/assets/consent.js || exit 9; node tools/pixel-consent-smoke.mjs on >/dev/null 2>&1; test $? -ne 0 && test -z "$(git status --porcelain)"
+
 # C6: no real pixel ID, token or secret in the change (the only long number is the dummy 000000000000000, in tests)
 cmd-exit | 1 | git diff ae6e97e..HEAD -- . ':(exclude)tools/claims'|grep -E '^\+'|grep -oE '[0-9]{12,}'|grep -v '^000000000000000$'
 cmd-exit | 1 | git diff ae6e97e..HEAD -- . ':(exclude)tools/claims'|grep -E '^\+'|grep -E 'access_token|EAA[A-Za-z0-9]{20,}'
@@ -48,7 +53,9 @@ cmd-exit | 0 | d=$(bash tools/pixel-vs-main.sh --print-main-dir) && cd "$d" && n
 cmd-exit | 0 | git diff --quiet ae6e97e..HEAD -- index.html privacy.html terms.html 404.html public functions
 cmd-exit | 0 | test -z "$(git diff --name-only ae6e97e..HEAD|grep -vE '^(build/meta-pixel\.ts|vite\.config\.ts|tsconfig\.node\.json|pixel/|tools/pixel-|tools/claims/pr24-)')"
 
-# J1 (judgment): reading pixel/meta-pixel.js and build/meta-pixel.ts, Lead cannot fire without consent or on a failed or
+# J1 (judgment, round 2 adds: both buttons styled the same; notice after the skip link; scroll padding while it is up): reading pixel/meta-pixel.js and build/meta-pixel.ts, Lead cannot fire without consent or on a failed or
 #     unsure send; the notice is keyboard-usable with 44px targets and an equal-weight refusal; the CSP swaps cover
 #     fbevents.js loading and reporting; loadEnv(mode, cwd, 'VITE_META_PIXEL_') reads process.env on a Cloudflare build.
 # J2 (judgment): the privacy swaps and the notice text say only what the code does (Kyle still approves the wording).
+#     Round 2: "Who we share it with" names Meta as not a service provider; "cookies" used consistently; the form-data
+#     sentence now rests on a stated setting, with README step 7 checking the Lead request for ud[ fields.
