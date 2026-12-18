@@ -245,6 +245,7 @@ html:not(.door) .act #model,html:not(.door) .act #rain{display:none}
 .reach-next p{color:var(--soft)}
 .reach-next .btn{width:100%}
 .reach .btn{width:100%;margin-top:6px}
+.reach .btn[aria-disabled="true"]{opacity:.6;cursor:default}
 .form-msg{min-height:1.4em;font-size:15px;color:var(--soft)}
 .form-msg.err{color:var(--signal)}
 .field-err{margin-top:8px;font-size:15px;color:var(--signal)}

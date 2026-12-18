@@ -673,8 +673,11 @@
       const next = fields.find(f => f.getAttribute('aria-invalid') === 'true');
       tell(next ? problem(next) : '', !!next);
     }));
+    const UNSURE = 'We couldn’t confirm your request arrived. It may still reach us, so please don’t send it again. Email hello@quvlo.co and we’ll make sure we have it.';
+    let unsure = false; // set once a request may have landed: from then on the button only repeats this message
     reach.addEventListener('submit', async e => {
       e.preventDefault();
+      if (unsure) { tell(UNSURE, true); reachMsg.focus(); return; }
       let first = null, why = '';
       fields.forEach(el => { const p = problem(el); mark(el, p); if (p && !first) { first = el; why = p; } });
       // Bring the whole row (label, field and its error) into view below the fixed header, then focus without a jump.
@@ -696,7 +699,7 @@
           if (showNext(next)) { btn.removeAttribute('aria-disabled'); return; }
         } else if (outcome === 'unsure') {
           // It may have arrived, so sending again could make a copy: the button stays inactive and email is offered.
-          tell('We couldn’t confirm your request arrived. It may still reach us, so please don’t send it again. Email hello@quvlo.co and we’ll make sure we have it.', true);
+          unsure = true; tell(UNSURE, true);
           reachMsg.focus(); return;
         } else tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true);
       } catch { tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true); }
