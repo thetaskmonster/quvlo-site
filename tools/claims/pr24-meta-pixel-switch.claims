@@ -70,7 +70,7 @@ cmd-stdout-contains | PIXEL CHECK (on): PASS | bash tools/pixel-check.sh on
 cmd-exit | 0 | bash tools/pixel-vs-main.sh
 # W1: Meta has its own "Advertising partners" line, outside the service providers paragraph, which no longer says "only"
 cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF '<p id="advertising-partners"><strong>Advertising partners.</strong> Meta, only if you choose Allow.' dist/privacy.html && ! grep -qF 'only with service providers' dist/privacy.html && ! grep -qF 'Meta is not one of these providers' dist/privacy.html
-cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && test "$(grep -oE 'service providers[^<]*</p>' dist/privacy.html | grep -c Meta)" -eq 0
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && test "$(grep -oE 'service providers[^<]*</p>' dist/privacy.html|grep -c Meta)" -eq 0
 # W2: the pixel paragraph says "IP address"; "network address" remains only in the AI assistant section (not pixel copy, not in scope)
 cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'your IP address, and a signal when a call request is sent' dist/privacy.html && test "$(grep -oF 'network address' dist/privacy.html|wc -l)" -eq 1 && grep -qF 'scrambled form of your network address' dist/privacy.html
 # W3: link to Meta's ad settings
@@ -81,9 +81,9 @@ cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'Some US stat
 cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'such as _fbp, and _fbc if you came to us from a link on Facebook or Instagram' dist/privacy.html
 # W6: "No thanks" label kept; no em dash in the new wording
 cmd-exit | 0 | grep -qF "btn('No thanks', 'denied')" pixel/meta-pixel.js && git diff --quiet 914e1c4 -- pixel/meta-pixel.js
-cmd-exit | 1 | git diff 914e1c4 -- build/meta-pixel.ts | grep -E '^\+' | grep -E '—|&mdash;'
+cmd-exit | 1 | git diff 914e1c4 -- build/meta-pixel.ts|grep -E '^\+'|grep -E '—|&mdash;'
 # W7: scope of this round: only the swaps file, the on-check and this claims file changed since 914e1c4
-cmd-exit | 0 | test -z "$(git diff --name-only 914e1c4..HEAD | grep -vxE 'build/meta-pixel\.ts|tools/pixel-check\.sh|tools/claims/pr24-meta-pixel-switch\.claims')"
+cmd-exit | 0 | test -z "$(git diff --name-only 914e1c4..HEAD|grep -vxE 'build/meta-pixel\.ts|tools/pixel-check\.sh|tools/claims/pr24-meta-pixel-switch\.claims')"
 # W8: planted rejects, each self-restoring; passes only if pixel-check on FAILED and the tree is clean again
 # W8a: Meta filed back under service providers (old swap wording) fails the on-check
 cmd-exit | 0 | sed -i "s#'<p>We share information with service providers that help us run our business,'#'<p>We share information only with service providers that help us run our business, Meta is not one of these providers,'#" build/meta-pixel.ts && grep -qF 'Meta is not one of these providers' build/meta-pixel.ts || exit 9; bash tools/pixel-check.sh on >/dev/null 2>&1; r=$?; git checkout -q -- build/meta-pixel.ts; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
