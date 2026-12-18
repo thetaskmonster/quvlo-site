@@ -12,7 +12,8 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Quvlo">
 <meta property="og:title" content="Quvlo: your business, still working at 3 am">
-<meta property="og:description" content="Websites, accessibility, AI automation and consulting, from one studio. Based in Texas, working with businesses across the United States.">
+<meta property="og:description" content="Web design and development, accessibility compliance, AI solutions and automation, and consulting. Based in Texas, working with businesses across the United States.">
+<meta name="twitter:description" content="Web design and development, accessibility compliance, AI solutions and automation, and consulting. Based in Texas, working with businesses across the United States.">
 <meta property="og:url" content="https://quvlo.co/">
 <meta property="og:image" content="https://quvlo.co/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -22,7 +23,7 @@
 <link rel="preload" href="/fonts/zodiak-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/author-500.woff2" as="font" type="font/woff2" crossorigin>
 <script src="/assets/boot.js?v=20261101b5"></script>
-<link rel="stylesheet" href="/assets/site.css?v=20261102p1">
+<link rel="stylesheet" href="/assets/site.css?v=20261218q1">
 <!-- Cloudflare Turnstile site key (public). Empty = no bot check on the page. Set together with TURNSTILE_SECRET in Cloudflare. -->
 <meta name="quvlo-turnstile" content="0x4AAAAAAFwRvBNvtQDGCSvh">
 <!--
@@ -294,11 +295,45 @@
           <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden>
           <div class="row"><label for="r-name">Name</label><input id="r-name" name="name" type="text" autocomplete="name" maxlength="80" required></div>
           <div class="row"><label for="r-email">Email</label><input id="r-email" name="email" type="email" autocomplete="email" maxlength="120" required pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}" title="An email like name@business.com"></div>
+          <div class="row"><label for="r-service">What do you need help with?</label><select id="r-service" name="service" required>
+            <option value="">Choose one</option>
+            <option value="web-design-development">Web design and development</option>
+            <option value="accessibility-compliance">Accessibility compliance</option>
+            <option value="ai-automation">AI solutions and automation</option>
+            <option value="consulting">Consulting</option>
+            <option value="not-sure">Not sure yet</option>
+          </select></div>
+          <div class="row"><label for="r-timeline">When would you like to start?</label><select id="r-timeline" name="timeline" required>
+            <option value="">Choose one</option>
+            <option value="asap">As soon as possible</option>
+            <option value="within-3-months">Within 3 months</option>
+            <option value="3-6-months">In 3 to 6 months</option>
+            <option value="6-plus-months">More than 6 months from now</option>
+            <option value="not-sure">Not sure yet</option>
+          </select></div>
+          <div class="row"><label for="r-size">How big is the project?</label><select id="r-size" name="project_size" required>
+            <option value="">Choose one</option>
+            <option value="small">Small: a quick fix or a single update</option>
+            <option value="medium">Medium: a new site, or one system set up</option>
+            <option value="large">Large: several pieces, or ongoing work</option>
+            <option value="not-sure">Not sure yet</option>
+          </select></div>
           <div class="row"><label for="r-when">What time works for a 15-minute call?</label><input id="r-when" name="when" type="text" maxlength="120" placeholder="For example, weekday mornings"></div>
           <button class="btn" type="submit">Request a call</button>
           <p class="form-msg" id="reach-msg" role="status"></p>
         </form>
-        <p class="price">We email you to set the time. Most projects start with that 15-minute call and a fixed quote. <a href="/privacy">Privacy</a></p>
+        <!-- After a request is sent, home.js shows one of these two in place of the form (see "route" in home.js). -->
+        <div class="reach-next" id="reach-book" tabindex="-1" hidden>
+          <h3>Thanks. Let&rsquo;s find a time.</h3>
+          <p>We have your request. Pick a time for your 15-minute call and we will come prepared.</p>
+          <a class="btn" id="reach-book-link" href="#close" hidden>Pick a time for the call</a>
+          <p id="reach-book-email" hidden>We will email you a few times that work.</p>
+        </div>
+        <div class="reach-next" id="reach-help" tabindex="-1" hidden>
+          <h3>Thanks. We have your request.</h3>
+          <p>We will be in touch soon. In the meantime, our help is free: we will reply with a few pointers for your project, whether or not you work with us.</p>
+        </div>
+        <p class="price">Most projects start with that 15-minute call and a fixed quote. <a href="/privacy">Privacy</a></p>
       </div>
     </div>
   </section>
