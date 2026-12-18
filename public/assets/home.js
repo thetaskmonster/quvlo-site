@@ -565,11 +565,11 @@
   // With JavaScript the form checks itself and says what's wrong next to the button (and on the field, for screen
   // readers) instead of the browser's bubble. Without JavaScript the same rules run as plain HTML validation.
   // Where a request goes is decided at submit by a switch on the CRM side, which answers {"mode":"crm"} or
-  // {"mode":"formspree"}. crm: the request goes to the CRM intake, and only if the intake answers and says it did not
-  // record it does it go to the form's own action (Formspree) instead. If the intake gives no clear answer in time the
-  // request may still have landed, so it is not sent again anywhere: the person is asked to email us instead. Every
-  // post has a deadline, so the form never sits on "Sending...". Any other mode answer, or none in time, counts as
-  // formspree. Only the form's own fields are sent; the business key rides in the query string.
+  // {"mode":"formspree"}. crm: the request goes to the CRM intake, and only if the intake clearly refuses it (a 4xx or
+  // result:error) does it go to the form's own action (Formspree) instead. With no clear answer (5xx, dropped, too
+  // slow) the request may still have landed, so it is not sent again anywhere: the button stays inactive and the
+  // person is asked to email us instead. Every post has a deadline, so the form never sits on "Sending...". Any other
+  // mode answer, or none in time, counts as formspree. Only the form's own fields are sent; the business key rides in the query string.
   // Without JavaScript the form posts to its action as before.
   // Once a request is sent, the form gives way to a next step chosen from the answers (no tracking, nothing stored in
   // the browser): a good fit, starting within about 3 months on a project above the smallest size, sees the booking
@@ -609,24 +609,36 @@
       return a && a.mode === 'crm' ? 'crm' : 'formspree';
     };
     const FORMSPREE_WAIT_MS = 15000; // the backup post: long enough for a slow connection, short enough that no one waits forever
-    // A post with a deadline. It gives one of three answers, so a request can never land in both places:
-    //   'sent'     the service confirmed it has the request;
-    //   'not-sent' the service answered and said no (any non-2xx, or the intake's result:error), so nothing landed;
-    //   'unsure'   no clear answer: the deadline passed, the connection dropped, or a 2xx came back we can't read.
-    //              The request may still have landed, so it is never posted anywhere else.
-    const post = async (url, data, ms, confirms) => {
+    // A post with a deadline that covers the body too. Says what happened, without judging it:
+    // {late} the deadline passed; {dropped} the connection failed first; else {status, body} (body null if unread).
+    const post = async (url, data, ms, readBody) => {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
       try {
         const r = await fetch(url, { method: 'POST', body: data, headers: { Accept: 'application/json' }, signal: ctl.signal });
-        if (!r.ok) return 'not-sent';
-        let a = null; try { a = await r.json(); } catch { /* unreadable body: decided below */ }
-        if (confirms(a)) return 'sent';
-        return a && a.result === 'error' ? 'not-sent' : 'unsure';
-      } catch { return 'unsure'; } finally { clearTimeout(timer); }
+        let body = null;
+        if (readBody && r.ok) { try { body = await r.json(); } catch { if (ctl.signal.aborted) return { late: true }; } }
+        return { status: r.status, body };
+      } catch { return ctl.signal.aborted ? { late: true } : { dropped: true }; } finally { clearTimeout(timer); }
     };
-    const toCrm = data => post(CRM_INTAKE_URL, data, INTAKE_WAIT_MS, a => !!a && (a.result === 'recorded' || a.result === 'duplicate'));
-    // Formspree answers {ok:true} or {next:...}; any 2xx means it has the request, whatever the body.
-    const toFormspree = data => post(reach.action, data, FORMSPREE_WAIT_MS, () => true);
+    // Each path ends as one of three, so a request can never land in both places:
+    //   'sent'     the service confirmed it has the request;
+    //   'not-sent' the service clearly refused it, so nothing landed;
+    //   'unsure'   it may have landed, so it is never posted anywhere else.
+    // The intake is only 'not-sent' on a 4xx or its own result:error. A 5xx, a dropped connection, the deadline, or a
+    // 2xx we can't read are 'unsure': the CRM may have written the request before things went wrong.
+    const toCrm = async data => {
+      const r = await post(CRM_INTAKE_URL, data, INTAKE_WAIT_MS, true);
+      if (r.late || r.dropped || r.status >= 500) return 'unsure';
+      if (r.status >= 400) return 'not-sent';
+      const res = r.body && r.body.result;
+      return res === 'recorded' || res === 'duplicate' ? 'sent' : res === 'error' ? 'not-sent' : 'unsure';
+    };
+    // Formspree: any 2xx means it has the request, so the body isn't read. Only the deadline leaves it unsure;
+    // an error answer or a dropped connection means it didn't send.
+    const toFormspree = async data => {
+      const r = await post(reach.action, data, FORMSPREE_WAIT_MS, false);
+      return r.late ? 'unsure' : !r.dropped && r.status < 300 ? 'sent' : 'not-sent';
+    };
     reach.noValidate = true; reachMsg.tabIndex = -1;
     const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
     const fields = $$('input:not([type="hidden"]):not([name="_gotcha"]), select', reach);
@@ -675,7 +687,7 @@
         const data = new FormData(reach);
         // A filled honeypot (_gotcha) is a bot: never send it to the CRM. Formspree receives it and drops it itself.
         const bot = String(data.get('_gotcha') || '').trim() !== '';
-        // The backup is used only when the CRM was never asked, or answered and said no.
+        // The backup is used only when the CRM was never asked, or clearly refused the request.
         let outcome = !bot && (await crmMode()) === 'crm' ? await toCrm(data) : 'not-sent';
         if (outcome === 'not-sent') outcome = await toFormspree(data);
         if (outcome === 'sent') {
@@ -683,8 +695,9 @@
           reach.reset(); tell('Got it. We will email you to set a time.', false);
           if (showNext(next)) { btn.removeAttribute('aria-disabled'); return; }
         } else if (outcome === 'unsure') {
-          // It may have arrived, so sending again could make a copy: point to email instead.
+          // It may have arrived, so sending again could make a copy: the button stays inactive and email is offered.
           tell('We couldn’t confirm your request arrived. It may still reach us, so please don’t send it again. Email hello@quvlo.co and we’ll make sure we have it.', true);
+          reachMsg.focus(); return;
         } else tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true);
       } catch { tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true); }
       btn.removeAttribute('aria-disabled'); reachMsg.focus();
