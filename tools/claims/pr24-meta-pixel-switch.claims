@@ -59,3 +59,38 @@ cmd-exit | 0 | test -z "$(git diff --name-only ae6e97e..HEAD|grep -vE '^(build/m
 # J2 (judgment): the privacy swaps and the notice text say only what the code does (Kyle still approves the wording).
 #     Round 2: "Who we share it with" names Meta as not a service provider; "cookies" used consistently; the form-data
 #     sentence now rests on a stated setting, with README step 7 checking the Lead request for ud[ fields.
+
+# ---- Wording round (2026-12-18, branch claude/pixel-wording-5-edits-2026-12-18, base main 914e1c4) ----
+# Kyle's ruling 2026-12-18 ~15:57Z: "ok make the recommended changes and keep it friendly" (five edits below).
+# Changes only the switch-ON privacy swaps (build/meta-pixel.ts) and the on-check (tools/pixel-check.sh); the
+# consent notice and its "No thanks" label are untouched. C1, C2 and C4 above re-run unchanged against this tree.
+# W0: the off build is still Meta-free and byte-identical to main; the on build passes every wording check
+cmd-stdout-contains | PIXEL CHECK (off): PASS | bash tools/pixel-check.sh off
+cmd-stdout-contains | PIXEL CHECK (on): PASS | bash tools/pixel-check.sh on
+cmd-exit | 0 | bash tools/pixel-vs-main.sh
+# W1: Meta has its own "Advertising partners" line, outside the service providers paragraph, which no longer says "only"
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF '<p id="advertising-partners"><strong>Advertising partners.</strong> Meta, only if you choose Allow.' dist/privacy.html && ! grep -qF 'only with service providers' dist/privacy.html && ! grep -qF 'Meta is not one of these providers' dist/privacy.html
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && test "$(grep -oE 'service providers[^<]*</p>' dist/privacy.html | grep -c Meta)" -eq 0
+# W2: the pixel paragraph says "IP address"; "network address" remains only in the AI assistant section (not pixel copy, not in scope)
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'your IP address, and a signal when a call request is sent' dist/privacy.html && test "$(grep -oF 'network address' dist/privacy.html|wc -l)" -eq 1 && grep -qF 'scrambled form of your network address' dist/privacy.html
+# W3: link to Meta's ad settings
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF '<a href="https://www.facebook.com/adpreferences" rel="noopener">Meta ad settings</a>' dist/privacy.html
+# W4: one state-law sentence; no state named, no compliance claim
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'Some US state privacy laws treat advertising cookies like these as sharing your information for targeted advertising. Choosing No thanks, or sending a Global Privacy Control signal, opts you out.' dist/privacy.html && ! grep -qiE 'California|Colorado|Virginia|CCPA|CPRA|complian' dist/privacy.html
+# W5: cookie names, worded as Meta sets them: _fbp ("such as"), _fbc only on arrival from a Facebook or Instagram link (fbclid)
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'such as _fbp, and _fbc if you came to us from a link on Facebook or Instagram' dist/privacy.html
+# W6: "No thanks" label kept; no em dash in the new wording
+cmd-exit | 0 | grep -qF "btn('No thanks', 'denied')" pixel/meta-pixel.js && git diff --quiet 914e1c4 -- pixel/meta-pixel.js
+cmd-exit | 1 | git diff 914e1c4 -- build/meta-pixel.ts | grep -E '^\+' | grep -E '—|&mdash;'
+# W7: scope of this round: only the swaps file, the on-check and this claims file changed since 914e1c4
+cmd-exit | 0 | test -z "$(git diff --name-only 914e1c4..HEAD | grep -vxE 'build/meta-pixel\.ts|tools/pixel-check\.sh|tools/claims/pr24-meta-pixel-switch\.claims')"
+# W8: planted rejects, each self-restoring; passes only if pixel-check on FAILED and the tree is clean again
+# W8a: Meta filed back under service providers (old swap wording) fails the on-check
+cmd-exit | 0 | sed -i "s#'<p>We share information with service providers that help us run our business,'#'<p>We share information only with service providers that help us run our business, Meta is not one of these providers,'#" build/meta-pixel.ts && grep -qF 'Meta is not one of these providers' build/meta-pixel.ts || exit 9; bash tools/pixel-check.sh on >/dev/null 2>&1; r=$?; git checkout -q -- build/meta-pixel.ts; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+# W8b: "IP address" put back to "network address" fails the on-check
+cmd-exit | 0 | sed -i 's#your IP address, and a signal#your network address, and a signal#' build/meta-pixel.ts && grep -qF 'your network address, and a signal' build/meta-pixel.ts || exit 9; bash tools/pixel-check.sh on >/dev/null 2>&1; r=$?; git checkout -q -- build/meta-pixel.ts; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+# W8c: the ad settings link removed fails the on-check
+cmd-exit | 0 | sed -i 's# You can control how Meta uses it for ads in your <a href="https://www.facebook.com/adpreferences" rel="noopener">Meta ad settings</a>.##' build/meta-pixel.ts && ! grep -qF adpreferences build/meta-pixel.ts || exit 9; bash tools/pixel-check.sh on >/dev/null 2>&1; r=$?; git checkout -q -- build/meta-pixel.ts; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+# J3 (judgment): the five new sentences are friendly, "we" voice, no ops detail, no AI mention, and claim nothing the
+#     code does not do (_fbc is set by Meta's script only when the landing URL carries fbclid; IP reaches Meta with any
+#     request to its hosts; GPC and No thanks both stop the script loading). Kyle still approves before the switch flips.

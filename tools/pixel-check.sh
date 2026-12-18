@@ -35,7 +35,16 @@ case "$mode" in
     need dist/terms.html '<script src="/assets/consent.js" defer></script>'
     need dist/privacy.html 'id="advertising"'
     need dist/privacy.html 'id="consent-reset"'
-    need dist/privacy.html 'Meta is not one of these providers'
+    need dist/privacy.html '<strong>Advertising partners.</strong> Meta, only if you choose Allow.'
+    need dist/privacy.html 'your IP address, and a signal when a call request is sent'
+    need dist/privacy.html 'href="https://www.facebook.com/adpreferences"'
+    need dist/privacy.html 'Choosing No thanks, or sending a Global Privacy Control signal, opts you out.'
+    need dist/privacy.html 'such as _fbp, and _fbc if you came to us from a link on Facebook or Instagram'
+    need dist/assets/consent.js "btn('No thanks', 'denied')"
+    # Meta is not filed under service providers, and the pixel wording no longer says "network address".
+    if grep -qF 'only with service providers' dist/privacy.html; then echo "sharing paragraph still says only service providers"; fail=1; fi
+    if grep -qF 'Meta is not one of these providers' dist/privacy.html; then echo "Meta still filed in the service providers paragraph"; fail=1; fi
+    if grep -qF 'your network address, and a signal' dist/privacy.html; then echo "pixel wording still says network address"; fail=1; fi
     need dist/_headers "script-src 'self' https://connect.facebook.net"
     need dist/_headers "connect-src 'self' https://www.facebook.com https://connect.facebook.net"
     need dist/_headers "img-src 'self' data: https://www.facebook.com"

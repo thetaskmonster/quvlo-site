@@ -32,7 +32,8 @@ const PRIVACY_SWAPS: Array<[string, string]> = [
     `      <section id="advertising">
         <h2>Advertising cookies (Meta Pixel)</h2>
         <p>The first time you visit, our website asks whether we may use the Meta Pixel, an advertising tool from Meta Platforms, Inc. It loads only if you choose Allow. If you choose No thanks, or your browser sends a Global Privacy Control signal, it does not load at all.</p>
-        <p>If you allow it, the pixel sets cookies and sends Meta the page you view, your browser and device type, your network address, and a signal when a call request is sent. Our website does not pass your name, email or form answers to the pixel, and we keep Meta&rsquo;s setting that would read them from our forms switched off. We use this to see whether our ads on Facebook and Instagram bring people to our website. Meta may connect this information to a Meta account you have and uses it under its own <a href="https://www.facebook.com/privacy/policy/" rel="noopener">privacy policy</a>.</p>
+        <p>If you allow it, the pixel sets Meta&rsquo;s advertising cookies, such as _fbp, and _fbc if you came to us from a link on Facebook or Instagram. It sends Meta the page you view, your browser and device type, your IP address, and a signal when a call request is sent. Our website does not pass your name, email or form answers to the pixel, and we keep Meta&rsquo;s setting that would read them from our forms switched off. We use this to see whether our ads on Facebook and Instagram bring people to our website. Meta may connect this information to a Meta account you have and uses it under its own <a href="https://www.facebook.com/privacy/policy/" rel="noopener">privacy policy</a>. You can control how Meta uses it for ads in your <a href="https://www.facebook.com/adpreferences" rel="noopener">Meta ad settings</a>.</p>
+        <p>Some US state privacy laws treat advertising cookies like these as sharing your information for targeted advertising. Choosing No thanks, or sending a Global Privacy Control signal, opts you out.</p>
         <p>Your choice is kept in your browser.</p>
         <p id="consent-change" hidden>You can change it at any time: <button type="button" id="consent-reset">Change your cookie choice</button></p>
       </section>
@@ -40,8 +41,14 @@ const PRIVACY_SWAPS: Array<[string, string]> = [
         <h2>How we use your information</h2>`,
   ],
   [
-    'Call requests from our website are handled by n8n, our workflow automation provider, which adds them to our customer records, by Formspree, our form-processing provider, or by both.',
-    'Call requests from our website are handled by n8n, our workflow automation provider, which adds them to our customer records, by Formspree, our form-processing provider, or by both. Meta is not one of these providers: if you allow the Meta Pixel, Meta receives the browsing information described under &ldquo;Advertising cookies (Meta Pixel)&rdquo; and uses it under its own privacy policy.',
+    // Meta is not a service provider, so "only with service providers" would no longer be true.
+    '<p>We share information only with service providers that help us run our business,',
+    '<p>We share information with service providers that help us run our business,',
+  ],
+  [
+    // Meta gets its own line in the sharing section, after the service providers paragraph.
+    'or by both. We may also disclose information when the law requires it.</p>',
+    'or by both. We may also disclose information when the law requires it.</p>\n        <p id="advertising-partners"><strong>Advertising partners.</strong> Meta, only if you choose Allow. Meta then receives the browsing information described under &ldquo;Advertising cookies (Meta Pixel)&rdquo; and uses it under its own privacy policy.</p>',
   ],
   [
     // Vite minifies the page's inline CSS before this runs, so the button's style is added at the tag's end.
