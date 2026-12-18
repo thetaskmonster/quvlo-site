@@ -75,8 +75,8 @@ cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && test "$(grep -oE 'serv
 cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'your IP address, and a signal when a call request is sent' dist/privacy.html && test "$(grep -oF 'network address' dist/privacy.html|wc -l)" -eq 1 && grep -qF 'scrambled form of your network address' dist/privacy.html
 # W3: link to Meta's ad settings
 cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF '<a href="https://www.facebook.com/adpreferences" rel="noopener">Meta ad settings</a>' dist/privacy.html
-# W4: one state-law sentence; no state named, no compliance claim
-cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'Some US state privacy laws treat advertising cookies like these as sharing your information for targeted advertising. Choosing No thanks, or sending a Global Privacy Control signal, opts you out.' dist/privacy.html && ! grep -qiE 'California|Colorado|Virginia|CCPA|CPRA|complian' dist/privacy.html
+# W4: one state-law sentence; no state named, no compliance claim ("accessibility compliance" in the page intro is a service, so the pattern skips "complian")
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'Some US state privacy laws treat advertising cookies like these as sharing your information for targeted advertising. Choosing No thanks, or sending a Global Privacy Control signal, opts you out.' dist/privacy.html && ! grep -qiE 'California|Colorado|Virginia|CCPA|CPRA|comply|complies|compliant' dist/privacy.html
 # W5: cookie names, worded as Meta sets them: _fbp ("such as"), _fbc only on arrival from a Facebook or Instagram link (fbclid)
 cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && grep -qF 'such as _fbp, and _fbc if you came to us from a link on Facebook or Instagram' dist/privacy.html
 # W6: "No thanks" label kept; no em dash in the new wording
