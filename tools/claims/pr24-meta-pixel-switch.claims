@@ -36,7 +36,7 @@ cmd-exit | 0 | sed -i 's#^    if (gpc) return;#    load();\n    if (gpc) return;
 
 # C6: no real pixel ID, token or secret in the change (the only long number is the dummy 000000000000000, in tests)
 cmd-exit | 1 | git diff ae6e97e..HEAD -- . ':(exclude)tools/claims'|grep -E '^\+'|grep -oE '[0-9]{12,}'|grep -v '^000000000000000$'
-cmd-exit | 1 | git diff ae6e97e..HEAD|grep -E '^\+'|grep -E 'access_token|EAA[A-Za-z0-9]{20,}'
+cmd-exit | 1 | git diff ae6e97e..HEAD -- . ':(exclude)tools/claims'|grep -E '^\+'|grep -E 'access_token|EAA[A-Za-z0-9]{20,}'
 
 # C7: lint and typecheck; tsc -b fails the same way on main (tsconfig.app.json includes a missing src/)
 cmd-exit | 0 | npm run lint
