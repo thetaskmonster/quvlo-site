@@ -247,6 +247,7 @@ html:not(.door) .act #model,html:not(.door) .act #rain{display:none}
 .reach .btn{width:100%;margin-top:6px}
 .form-msg{min-height:1.4em;font-size:15px;color:var(--soft)}
 .form-msg.err{color:var(--signal)}
+.field-err{margin-top:8px;font-size:15px;color:var(--signal)}
 .price{margin-top:18px;text-align:center;color:var(--soft);font-size:15px}
 .price a{display:inline-block;padding:15px 4px;margin:-15px -4px}
 @media (min-width:900px){.close-in{grid-template-columns:1fr minmax(360px,460px);align-items:start}}

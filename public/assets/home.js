@@ -629,12 +629,31 @@
       return '';
     };
     const tell = (text, err) => { reachMsg.className = err ? 'form-msg err' : 'form-msg'; reachMsg.textContent = text; };
-    fields.forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { if (el.getAttribute('aria-invalid') === 'true' && !problem(el)) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); if (!fields.some(f => f.getAttribute('aria-invalid') === 'true')) tell('', false); } }));
+    // Each field gets its own error line under it (made here, so the no-JS form is unchanged), and points
+    // aria-describedby at it, so the words sit next to the red border and a screen reader hears the right one.
+    const errOf = el => {
+      let p = document.getElementById(el.id + '-err');
+      if (!p) { p = document.createElement('p'); p.id = el.id + '-err'; p.className = 'field-err'; p.hidden = true; el.closest('.row').append(p); }
+      return p;
+    };
+    const mark = (el, text) => {
+      const p = errOf(el); p.textContent = text; p.hidden = !text;
+      if (text) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', p.id); }
+      else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); }
+    };
+    // When a field is fixed, the message by the button moves on to the next field still wrong, or clears.
+    fields.forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      if (el.getAttribute('aria-invalid') !== 'true' || problem(el)) return;
+      mark(el, '');
+      const next = fields.find(f => f.getAttribute('aria-invalid') === 'true');
+      tell(next ? problem(next) : '', !!next);
+    }));
     reach.addEventListener('submit', async e => {
       e.preventDefault();
       let first = null, why = '';
-      fields.forEach(el => { const p = problem(el); if (p) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'reach-msg'); if (!first) { first = el; why = p; } } else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } });
-      if (first) { tell(why, true); first.focus(); return; }
+      fields.forEach(el => { const p = problem(el); mark(el, p); if (p && !first) { first = el; why = p; } });
+      // Bring the whole row (label, field and its error) into view below the fixed header, then focus without a jump.
+      if (first) { tell(why, true); first.closest('.row').scrollIntoView({ block: 'center' }); first.focus({ preventScroll: true }); return; }
       // aria-disabled, not disabled: a disabled button drops keyboard focus to the page
       const btn = $('button', reach); if (btn.getAttribute('aria-disabled') === 'true') return;
       btn.setAttribute('aria-disabled', 'true'); tell('Sending...', false);
