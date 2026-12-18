@@ -660,7 +660,9 @@
       try {
         // Read the fields once, so both posts carry the same request even if the person types while it waits.
         const data = new FormData(reach);
-        const sentToCrm = (await crmMode()) === 'crm' && (await toCrm(data));
+        // A filled honeypot (_gotcha) is a bot: never send it to the CRM. Formspree receives it and drops it itself.
+        const bot = String(data.get('_gotcha') || '').trim() !== '';
+        const sentToCrm = !bot && (await crmMode()) === 'crm' && (await toCrm(data));
         if (!sentToCrm) await toFormspree(data);
         const next = route(data);
         reach.reset(); tell('Got it. We will email you to set a time.', false);
