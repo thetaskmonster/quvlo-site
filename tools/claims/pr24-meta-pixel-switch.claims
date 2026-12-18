@@ -1,0 +1,61 @@
+# quvlo-site: the Meta pixel built OFF behind one build switch (VITE_META_PIXEL_ENABLED + VITE_META_PIXEL_ID).
+# Kyle's ruling 2026-12-18 ~06:46Z: "option A but have the pixel prep in the background so we cant flip them on with a switch".
+# Base: main ae6e97e. Run from the repository root:  bash <vault>/.claude/tools/gate-facts.sh <this file> --allow-exec
+# Needs: npm ci done; Playwright with Chromium on the machine (C4, C5b). Builds write only to dist/ and $TMPDIR.
+
+# C1: switch off, no Meta reference anywhere in the built output
+cmd-exit | 0 | bash tools/pixel-check.sh off
+cmd-stdout-contains | PIXEL CHECK (off): PASS | bash tools/pixel-check.sh off
+# C1 note measured, not asserted: main's own build has "fbq" in 42 binary files (chance bytes in .webp), and no facebook/fbevents anywhere
+cmd-exit | 0 | d=$(bash tools/pixel-vs-main.sh --print-main-dir) && test "$(grep -rlaF fbq "$d/dist"|wc -l)" -eq 42 && test -z "$(grep -rlaiE 'facebook|fbevents' "$d/dist")"
+
+# C2: off is byte-identical to main, for the default build and for every setting that is not exactly "true"
+cmd-exit | 0 | bash tools/pixel-vs-main.sh
+cmd-exit | 0 | bash tools/pixel-vs-main.sh VITE_META_PIXEL_ENABLED=false
+cmd-exit | 0 | bash tools/pixel-vs-main.sh VITE_META_PIXEL_ENABLED=TRUE VITE_META_PIXEL_ID=000000000000000
+cmd-exit | 0 | bash tools/pixel-vs-main.sh VITE_META_PIXEL_ENABLED=1 VITE_META_PIXEL_ID=000000000000000
+cmd-exit | 0 | bash tools/pixel-vs-main.sh VITE_META_PIXEL_ENABLED=yes VITE_META_PIXEL_ID=000000000000000
+cmd-exit | 0 | bash tools/pixel-vs-main.sh 'VITE_META_PIXEL_ENABLED= true' VITE_META_PIXEL_ID=000000000000000
+
+# C3: switch on with a dummy ID builds the consent script, privacy section and CSP hosts; on without a valid ID stops the build
+cmd-exit | 0 | bash tools/pixel-check.sh on
+cmd-stdout-contains | ID is missing or not all digits | VITE_META_PIXEL_ENABLED=true npx vite build --logLevel error 2>&1; true
+cmd-stdout-contains | ID is missing or not all digits | VITE_META_PIXEL_ENABLED=true VITE_META_PIXEL_ID= npx vite build --logLevel error 2>&1; true
+cmd-stdout-contains | ID is missing or not all digits | VITE_META_PIXEL_ENABLED=true VITE_META_PIXEL_ID=abc123 npx vite build --logLevel error 2>&1; true
+cmd-exit | 1 | VITE_META_PIXEL_ENABLED=true VITE_META_PIXEL_ID=abc123 npx vite build --logLevel silent >/dev/null 2>&1
+
+# C4: consent gate in a real browser (Meta requests blocked and recorded)
+cmd-exit | 0 | bash tools/pixel-check.sh on >/dev/null && node tools/pixel-consent-smoke.mjs on
+cmd-exit | 0 | bash tools/pixel-check.sh off >/dev/null && node tools/pixel-consent-smoke.mjs off
+
+# C5: planted rejects, each self-restoring; the line passes only if the check FAILED and the tree is clean again
+# C5a: the script shipped unconditionally (copied into public/ and tagged in index.html) fails the off check
+cmd-exit | 0 | cp pixel/meta-pixel.js public/assets/consent.js && sed -i 's#<script src="/assets/home.js?v=20261218q4" defer></script>#&<script src="/assets/consent.js" defer></script>#' index.html && grep -qF consent.js index.html; bash tools/pixel-check.sh off >/dev/null 2>&1; r=$?; rm -f public/assets/consent.js; git checkout -q -- index.html; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+# C5b: the pixel loaded before any choice fails the browser smoke
+cmd-exit | 0 | sed -i 's#^    if (gpc) return;#    load();\n    if (gpc) return;#' pixel/meta-pixel.js && grep -q '^    load();' pixel/meta-pixel.js; bash tools/pixel-check.sh on >/dev/null 2>&1 && node tools/pixel-consent-smoke.mjs on >/dev/null 2>&1; r=$?; git checkout -q -- pixel/meta-pixel.js; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+
+# C5c (round 2): the notice back at the end of the page with no scroll padding fails the 375px keyboard checks
+cmd-exit | 0 | sed -i -e 's#if (skip) skip.after(notice); else document.body.prepend(notice);#document.body.append(notice);#' -e '/scrollPaddingBottom = h/d' -e '/body.style.paddingBottom = h/d' pixel/meta-pixel.js && ! grep -qE 'skip.after|= h \+' pixel/meta-pixel.js || exit 9; bash tools/pixel-check.sh on >/dev/null 2>&1 && node tools/pixel-consent-smoke.mjs on >/dev/null 2>&1; r=$?; git checkout -q -- pixel/meta-pixel.js; test $r -ne 0 && git diff --quiet && test -z "$(git status --porcelain)"
+# C5d (round 2): the on build served with main's CSP fails the smoke (fbevents.js blocked, nothing reaches Meta)
+cmd-exit | 0 | d=$(bash tools/pixel-vs-main.sh --print-main-dir) && bash tools/pixel-check.sh on >/dev/null 2>&1 && cp "$d/dist/_headers" dist/_headers && ! grep -q facebook dist/_headers && test -f dist/assets/consent.js || exit 9; node tools/pixel-consent-smoke.mjs on >/dev/null 2>&1; test $? -ne 0 && test -z "$(git status --porcelain)"
+
+# C6: no real pixel ID, token or secret in the change (the only long number is the dummy 000000000000000, in tests)
+cmd-exit | 1 | git diff ae6e97e..HEAD -- . ':(exclude)tools/claims'|grep -E '^\+'|grep -oE '[0-9]{12,}'|grep -v '^000000000000000$'
+cmd-exit | 1 | git diff ae6e97e..HEAD -- . ':(exclude)tools/claims'|grep -E '^\+'|grep -E 'access_token|EAA[A-Za-z0-9]{20,}'
+
+# C7: lint and typecheck; tsc -b fails the same way on main (tsconfig.app.json includes a missing src/)
+cmd-exit | 0 | npm run lint
+cmd-exit | 1 | npx oxlint build pixel tools/pixel-consent-smoke.mjs vite.config.ts 2>&1|grep -qE '^(build|pixel|tools/pixel|vite\.config)'
+cmd-exit | 0 | npx tsc -p tsconfig.node.json
+cmd-exit | 0 | d=$(bash tools/pixel-vs-main.sh --print-main-dir) && cd "$d" && npx tsc -b 2>&1|grep -q TS18003
+
+# C8: scope: no served file changes; only build config, the pixel folder, tools and this file
+cmd-exit | 0 | git diff --quiet ae6e97e..HEAD -- index.html privacy.html terms.html 404.html public functions
+cmd-exit | 0 | test -z "$(git diff --name-only ae6e97e..HEAD|grep -vE '^(build/meta-pixel\.ts|vite\.config\.ts|tsconfig\.node\.json|pixel/|tools/pixel-|tools/claims/pr24-)')"
+
+# J1 (judgment, round 2 adds: both buttons styled the same; notice after the skip link; scroll padding while it is up): reading pixel/meta-pixel.js and build/meta-pixel.ts, Lead cannot fire without consent or on a failed or
+#     unsure send; the notice is keyboard-usable with 44px targets and an equal-weight refusal; the CSP swaps cover
+#     fbevents.js loading and reporting; loadEnv(mode, cwd, 'VITE_META_PIXEL_') reads process.env on a Cloudflare build.
+# J2 (judgment): the privacy swaps and the notice text say only what the code does (Kyle still approves the wording).
+#     Round 2: "Who we share it with" names Meta as not a service provider; "cookies" used consistently; the form-data
+#     sentence now rests on a stated setting, with README step 7 checking the Lead request for ud[ fields.
