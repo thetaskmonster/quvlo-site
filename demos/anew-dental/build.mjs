@@ -228,7 +228,7 @@ const page = `<!doctype html>
 
 <div class="qbar"><div class="wrap">
   <span><b>Concept, not the live site.</b> An unsolicited rebuild of anewdentaldenton by
-  <a href="https://quvlo.co/">Quvlo</a>, a Dallas web studio. Not affiliated with or endorsed by the practice.</span>
+  <a href="https://quvlo.co/">Quvlo</a>, a web studio based in Texas. Not affiliated with or endorsed by the practice.</span>
 </div></div>
 
 <header><div class="wrap">

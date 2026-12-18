@@ -4,7 +4,7 @@
       rest once the visitor starts into the story, nearest the scroll position first. Nothing redraws unless it changed.
    2. Studio Work: the photo behind the list follows the name you point at (or the one in the middle of a phone screen).
    3. The question and the AI concierge (server side: /api/concierge, see docs/CONCIERGE.md).
-   4. The close: the brief card, and the call request form (Formspree) until a booking calendar is set up.
+   4. The close: the brief card, and the call request form (to the CRM or Formspree, by a switch), then the next step.
    Reduced motion or no canvas: the page stays a still picture followed by the same story as plain text.
    The pages load boot.js, site.css and this file with ?v=<date+letter>; bump all three together whenever any of them
    changes, so the one-hour cache on /assets/* can never mix an old file with a new one.
@@ -564,31 +564,109 @@
   /* ========================= 4. the call request form ========================= */
   // With JavaScript the form checks itself and says what's wrong next to the button (and on the field, for screen
   // readers) instead of the browser's bubble. Without JavaScript the same rules run as plain HTML validation.
+  // Where a request goes is decided at submit by a switch on the CRM side, which answers {"mode":"crm"} or
+  // {"mode":"formspree"}. crm: the request goes to the CRM intake, and if that does not answer recorded or duplicate in
+  // time it goes to the form's own action (Formspree) instead, so no request is lost. Any other answer, or no answer in
+  // time, counts as formspree. Only the form's own fields are sent; the business key rides in the query string.
+  // Without JavaScript the form posts to its action as before.
+  // Once a request is sent, the form gives way to a next step chosen from the answers (no tracking, nothing stored in
+  // the browser): a good fit, starting within about 3 months on a project above the smallest size, sees the booking
+  // step; everyone else sees a thank-you that offers free pointers. Both get the same reply from us either way.
   const reach = $('#reach'), reachMsg = $('#reach-msg');
   if (reach && reachMsg) {
+    // The booking page for good fits (the plain Calendly link from the 2026-12-15 booking branch; no embed, no script).
+    // Empty = no booking page: good fits are told we will email them times instead.
+    const BOOKING_URL = 'https://calendly.com/quvlo/free-time-audit-call?utm_source=quvlo-site';
+    const SOON = ['asap', 'within-3-months'];  // timeline answers that count as within about 3 months
+    const BIG_ENOUGH = ['medium', 'large'];     // project sizes above the smallest band
+    const route = data => SOON.includes(data.get('timeline')) && BIG_ENOUGH.includes(data.get('project_size')) ? 'book' : 'help';
+    const showNext = which => {
+      const panel = $(which === 'book' ? '#reach-book' : '#reach-help');
+      if (!panel) return false;
+      if (which === 'book') {
+        const link = $('#reach-book-link'), byEmail = $('#reach-book-email');
+        if (link && BOOKING_URL) { link.href = BOOKING_URL; link.hidden = false; }
+        else if (byEmail) byEmail.hidden = false;
+      }
+      reach.hidden = true; panel.hidden = false; panel.focus();
+      return true;
+    };
+    const CRM_MODE_URL = 'https://capturethisvibe.app.n8n.cloud/webhook/crm-form-mode?business=quvlo';
+    const CRM_INTAKE_URL = 'https://capturethisvibe.app.n8n.cloud/webhook/crm-form-intake?business=quvlo';
+    const MODE_WAIT_MS = 2500;    // the switch lookup: short, since a slow answer only means the backup is used
+    const INTAKE_WAIT_MS = 10000; // the intake does several CRM writes in a row before it answers; not yet measured
+    // GET or POST with a deadline that covers the body as well as the headers. Any failure, a non-2xx answer, a body
+    // that isn't JSON, or the deadline passing gives null.
+    const askJSON = async (url, opts, ms) => {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+      try { const r = await fetch(url, { ...opts, signal: ctl.signal }); return r.ok ? await r.json() : null; }
+      catch { return null; } finally { clearTimeout(timer); }
+    };
+    const crmMode = async () => {
+      const a = await askJSON(CRM_MODE_URL, { method: 'GET', headers: { Accept: 'application/json' }, cache: 'no-store' }, MODE_WAIT_MS);
+      return a && a.mode === 'crm' ? 'crm' : 'formspree';
+    };
+    const toCrm = async data => {
+      const a = await askJSON(CRM_INTAKE_URL, { method: 'POST', body: data, headers: { Accept: 'application/json' } }, INTAKE_WAIT_MS);
+      return !!a && (a.result === 'recorded' || a.result === 'duplicate');
+    };
+    const toFormspree = async data => {
+      const res = await fetch(reach.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(String(res.status));
+    };
     reach.noValidate = true; reachMsg.tabIndex = -1;
     const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
-    const fields = $$('input:not([type="hidden"]):not([name="_gotcha"])', reach);
+    const fields = $$('input:not([type="hidden"]):not([name="_gotcha"]), select', reach);
+    const MISSING = {
+      name: 'Please add your name.', email: 'Please add your email so we can reply.',
+      service: 'Please choose what you need help with.', timeline: 'Please choose when you would like to start.',
+      project_size: 'Please choose how big the project is.',
+    };
     const problem = el => {
       const v = el.value.trim();
-      if (el.required && !v) return el.name === 'email' ? 'Please add your email so we can reply.' : 'Please add your name.';
+      if (el.required && !v) return MISSING[el.name] || 'Please fill this in.';
       if (el.type === 'email' && v && !EMAIL.test(v)) return 'That email doesn’t look complete. Try one like name@business.com.';
       return '';
     };
     const tell = (text, err) => { reachMsg.className = err ? 'form-msg err' : 'form-msg'; reachMsg.textContent = text; };
-    fields.forEach(el => el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true' && !problem(el)) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); if (!fields.some(f => f.getAttribute('aria-invalid') === 'true')) tell('', false); } }));
+    // Each field gets its own error line under it (made here, so the no-JS form is unchanged), and points
+    // aria-describedby at it, so the words sit next to the red border and a screen reader hears the right one.
+    const errOf = el => {
+      let p = document.getElementById(el.id + '-err');
+      if (!p) { p = document.createElement('p'); p.id = el.id + '-err'; p.className = 'field-err'; p.hidden = true; el.closest('.row').append(p); }
+      return p;
+    };
+    const mark = (el, text) => {
+      const p = errOf(el); p.textContent = text; p.hidden = !text;
+      if (text) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', p.id); }
+      else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); }
+    };
+    // When a field is fixed, the message by the button moves on to the next field still wrong, or clears.
+    fields.forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      if (el.getAttribute('aria-invalid') !== 'true' || problem(el)) return;
+      mark(el, '');
+      const next = fields.find(f => f.getAttribute('aria-invalid') === 'true');
+      tell(next ? problem(next) : '', !!next);
+    }));
     reach.addEventListener('submit', async e => {
       e.preventDefault();
       let first = null, why = '';
-      fields.forEach(el => { const p = problem(el); if (p) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', 'reach-msg'); if (!first) { first = el; why = p; } } else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } });
-      if (first) { tell(why, true); first.focus(); return; }
+      fields.forEach(el => { const p = problem(el); mark(el, p); if (p && !first) { first = el; why = p; } });
+      // Bring the whole row (label, field and its error) into view below the fixed header, then focus without a jump.
+      if (first) { tell(why, true); first.closest('.row').scrollIntoView({ block: 'center' }); first.focus({ preventScroll: true }); return; }
       // aria-disabled, not disabled: a disabled button drops keyboard focus to the page
       const btn = $('button', reach); if (btn.getAttribute('aria-disabled') === 'true') return;
       btn.setAttribute('aria-disabled', 'true'); tell('Sending...', false);
       try {
-        const res = await fetch(reach.action, { method: 'POST', body: new FormData(reach), headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
+        // Read the fields once, so both posts carry the same request even if the person types while it waits.
+        const data = new FormData(reach);
+        // A filled honeypot (_gotcha) is a bot: never send it to the CRM. Formspree receives it and drops it itself.
+        const bot = String(data.get('_gotcha') || '').trim() !== '';
+        const sentToCrm = !bot && (await crmMode()) === 'crm' && (await toCrm(data));
+        if (!sentToCrm) await toFormspree(data);
+        const next = route(data);
         reach.reset(); tell('Got it. We will email you to set a time.', false);
+        if (showNext(next)) { btn.removeAttribute('aria-disabled'); return; }
       } catch { tell('That didn’t send. Please try again in a moment, or email hello@quvlo.co.', true); }
       btn.removeAttribute('aria-disabled'); reachMsg.focus();
     });

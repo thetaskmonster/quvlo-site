@@ -236,12 +236,18 @@ html:not(.door) .act #model,html:not(.door) .act #rain{display:none}
 .who{margin-top:30px;color:var(--soft);max-width:36ch}
 .reach{display:grid;gap:18px}
 .reach label{display:block;font-size:14.5px;color:var(--soft);margin-bottom:8px}
-.reach input{width:100%;height:54px;padding:0 16px;background:var(--graphite);border:1px solid #2a2f38;border-radius:12px;color:var(--bone);font:inherit;font-size:16px}
+.reach input,.reach select{width:100%;height:54px;padding:0 16px;background:var(--graphite);border:1px solid #2a2f38;border-radius:12px;color:var(--bone);font:inherit;font-size:16px}
 .reach input::placeholder{color:#8a909b}
-.reach input[aria-invalid="true"]{border-color:var(--signal)}
+.reach input[aria-invalid="true"],.reach select[aria-invalid="true"]{border-color:var(--signal)}
+.reach select{appearance:auto}
+.reach-next{display:grid;gap:14px}
+.reach-next h3{font-size:22px;color:var(--bone)}
+.reach-next p{color:var(--soft)}
+.reach-next .btn{width:100%}
 .reach .btn{width:100%;margin-top:6px}
 .form-msg{min-height:1.4em;font-size:15px;color:var(--soft)}
 .form-msg.err{color:var(--signal)}
+.field-err{margin-top:8px;font-size:15px;color:var(--signal)}
 .price{margin-top:18px;text-align:center;color:var(--soft);font-size:15px}
 .price a{display:inline-block;padding:15px 4px;margin:-15px -4px}
 @media (min-width:900px){.close-in{grid-template-columns:1fr minmax(360px,460px);align-items:start}}
